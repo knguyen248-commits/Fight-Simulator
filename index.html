@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pose Fighter Arcade - 20s Tactical Clash (Balanced)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0b0914;
+            background-image: radial-gradient(#1f1a3a 1px, transparent 0), radial-gradient(#1f1a3a 1px, transparent 0);
+            background-size: 24px 24px;
+            background-position: 0 0, 12px 12px;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: #111324;
+            border: 4px solid #1a395a; 
+            box-shadow: 0 0 30px rgba(0, 170, 255, 0.4), inset 0 0 20px rgba(0, 0, 0, 0.8);
+            border-radius: 12px;
+            padding: 25px;
+            width: 100%;
+            max-width: 650px;
+            text-align: center;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 15px;
+            color: #00ffcc;
+            text-shadow: 3px 3px #ff0055;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        /* --- FIGHTER HUD --- */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 12px;
+            border: 2px solid #1a2b4a;
+            border-radius: 6px;
+        }
+
+        .fighter-info {
+            width: 42%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .fighter-info.player { text-align: left; }
+        .fighter-info.enemy { text-align: right; }
+
+        .fighter-name {
+            font-size: 10px;
+            color: #fff;
+        }
+
+        .ammo-display {
+            font-size: 8px;
+            color: #ffcc00;
+            margin-top: 2px;
+        }
+
+        .health-bar-container {
+            width: 100%;
+            height: 16px;
+            background: #221111;
+            border: 2px solid #fff;
+            overflow: hidden;
+        }
+
+        .health-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffcc, #0077ff);
+            width: 100%;
+            transition: width 0.4s ease-out;
+        }
+
+        .enemy .health-bar {
+            background: linear-gradient(270deg, #ff0055, #ffaa00);
+            float: right;
+        }
+
+        .timer-container {
+            width: 16%;
+            font-size: 24px;
+            color: #ffff00;
+            text-shadow: 2px 2px #ff0000;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* --- SCREEN & ANNOUNCER --- */
+        .screen-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 10px 0;
+            background: #000;
+            border: 6px solid #1e294a;
+            border-radius: 4px;
+            box-shadow: 0 0 20px rgba(0, 150, 255, 0.2);
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            transform: scaleX(-1); 
+        }
+
+        #announcer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffff00;
+            font-size: 11px;
+            line-height: 1.6;
+            text-shadow: 2px 2px #000;
+            text-align: center;
+            width: 95%;
+            z-index: 5;
+            background: rgba(5, 5, 15, 0.95);
+            padding: 15px 5px;
+            border-top: 3px solid #00ffcc;
+            border-bottom: 3px solid #00ffcc;
+            display: none;
+            pointer-events: none;
+        }
+
+        .btn-replay {
+            display: inline-block;
+            margin-top: 15px;
+            background: #ff0055;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #990033;
+            border-radius: 4px;
+        }
+        .btn-replay:hover {
+            background: #ff3377;
+        }
+        .btn-replay:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #990033;
+        }
+
+        /* --- CONTROLS & OUTPUT --- */
+        .btn-start {
+            background: #00ffcc;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 4px;
+            box-shadow: 0 4px 0 #00b38f, 0 0 15px rgba(0, 255, 204, 0.4);
+            transition: all 0.1s ease;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .btn-start:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #00b38f;
+        }
+
+        #label-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 6px;
+            margin-top: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 15px;
+            border-radius: 6px;
+            border: 2px dashed #1e294a;
+        }
+
+        .move-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 10px;
+            padding: 2px;
+        }
+
+        .move-name { color: #00ffcc; text-transform: uppercase; }
+        .move-bar-bg { width: 50%; height: 8px; background: #222; border: 1px solid #555; border-radius: 3px; overflow: hidden; }
+        .move-bar-fill { height: 100%; background: #00ffcc; width: 0%; }
+
+        .hurt {
+            animation: flashRed 0.2s ease-out 2;
+        }
+
+        @keyframes flashRed {
+            0% { border-color: #1e294a; }
+            50% { border-color: #ff0055; background-color: rgba(255, 0, 85, 0.4); }
+            100% { border-color: #1e294a; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>TACTICAL POSE FIGHTER: 20s TURNS</h1>
+
+        <div class="hud">
+            <div class="fighter-info player">
+                <span class="fighter-name" id="p1-name">P1: HERO [IDLE]</span>
+                <div class="health-bar-container">
+                    <div class="health-bar" id="p1-health" style="width: 100%;"></div>
+                </div>
+                <div class="ammo-display" id="p1-ammo">BULLETS: 🔴 🔴 🔴</div>
+            </div>
+            <div class="timer-container" id="timer">20</div>
+            <div class="fighter-info enemy">
+                <span class="fighter-name" id="cpu-name">CPU: STRATEGIST BOSS</span>
+                <div class="health-bar-container">
+                    <div class="health-bar" id="cpu-health" style="width: 100%;"></div>
+                </div>
+                <div class="ammo-display" id="cpu-ammo">BULLETS: 🔴 🔴 🔴</div>
+            </div>
+        </div>
+
+        <button class="btn-start" type="button" onclick="init()">START BATTLE</button>
+
+        <div class="screen-wrapper" id="screen">
+            <div id="announcer">HOLD YOUR STANCE!<br>CLASH INCOMING</div>
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div id="label-container">
+            <div style="font-size: 9px; color: #8c82c4; text-align: center;">Calibrate your camera space before pressing start.</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/pose@0.8/dist/teachablemachine-pose.min.js"></script>
+    
+    <script type="text/javascript">
+        const URL = "https://teachablemachine.withgoogle.com/models/FusrqGXot/";
+        let model, webcam, ctx, labelContainer, maxPredictions;
+
+        // --- TACTICAL SYSTEM STATE VARIABLES ---
+        let p1Health = 100;
+        let cpuHealth = 100;
+        let p1Bullets = 3;  // Increased from 2 to 3
+        let cpuBullets = 3; // Increased from 2 to 3
+        let turnTimer = 20; 
+        let gameActive = false;
+        let currentPlayerAction = "idle"; 
+        let clockInterval;
+
+        async function init() {
+            document.querySelector('.btn-start').innerText = "WARMING UP MATRIX...";
+            
+            const modelURL = URL + "model.json";
+            const metadataURL = URL + "metadata.json";
+
+            model = await tmPose.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            const size = 320; 
+            webcam = new tmPose.Webcam(size, size, true); 
+            await webcam.setup(); 
+            await webcam.play();
+            
+            document.querySelector('.btn-start').style.display = 'none';
+
+            const canvas = document.getElementById("canvas");
+            canvas.width = size; canvas.height = size;
+            ctx = canvas.getContext("2d");
+            
+            labelContainer = document.getElementById("label-container");
+            labelContainer.innerHTML = ""; 
+            for (let i = 0; i < maxPredictions; i++) { 
+                let moveRow = document.createElement("div");
+                moveRow.className = "move-row";
+                moveRow.innerHTML = `<span class="move-name">...</span><div class="move-bar-bg"><div class="move-bar-fill"></div></div>`;
+                labelContainer.appendChild(moveRow);
+            }
+
+            window.requestAnimationFrame(loop);
+            startCombatEngine();
+        }
+
+        async function loop(timestamp) {
+            webcam.update(); 
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        function interpretPoseType(className, index) {
+            let label = className.toLowerCase();
+            if (label.includes("punch") || label.includes("attack")) return "punch";
+            if (label.includes("block") || label.includes("defend")) return "block";
+            if (label.includes("shoot") || label.includes("fire")) return "shoot";
+            if (label.includes("heal") || label.includes("recover")) return "heal";
+            
+            if (index === 1) return "punch";
+            if (index === 2) return "block";
+            if (index === 3) return "shoot";
+            if (index === 4) return "heal";
+            return "idle";
+        }
+
+        async function predict() {
+            const { pose, posenetOutput } = await model.estimatePose(webcam.canvas);
+            const prediction = await model.predict(posenetOutput);
+
+            let highestProb = 0;
+            let activeIndex = 0;
+
+            for (let i = 0; i < maxPredictions; i++) {
+                const name = prediction[i].className;
+                const probability = prediction[i].probability;
+                
+                const row = labelContainer.childNodes[i];
+                row.querySelector('.move-name').innerText = `${name}: ${(probability * 100).toFixed(0)}%`;
+                row.querySelector('.move-bar-fill').style.width = `${(probability * 100)}%`;
+
+                if (probability > highestProb) {
+                    highestProb = probability;
+                    activeIndex = i;
+                }
+            }
+
+            if (highestProb > 0.70 && gameActive) {
+                let action = interpretPoseType(prediction[activeIndex].className, activeIndex);
+                if (action === "shoot" && p1Bullets <= 0) {
+                    currentPlayerAction = "idle";
+                    document.getElementById("p1-name").innerText = `P1: HERO [OUT OF AMMO!]`;
+                } else {
+                    currentPlayerAction = action;
+                    document.getElementById("p1-name").innerText = `P1: HERO [${action.toUpperCase()}]`;
+                }
+            }
+
+            drawPose(pose);
+        }
+
+        function drawPose(pose) {
+            if (webcam.canvas) {
+                ctx.drawImage(webcam.canvas, 0, 0);
+                if (pose) {
+                    ctx.strokeStyle = "#00ffcc";
+                    ctx.fillStyle = "#ff0055";
+                    tmPose.drawKeypoints(pose.keypoints, 0.5, ctx);
+                    tmPose.drawSkeleton(pose.keypoints, 0.5, ctx);
+                }
+            }
+        }
+
+        function startCombatEngine() {
+            clearInterval(clockInterval);
+
+            p1Health = 100;
+            cpuHealth = 100;
+            p1Bullets = 3;  // Reset to 3 on new match
+            cpuBullets = 3; // Reset to 3 on new match
+            turnTimer = 20; 
+            gameActive = true;
+
+            document.getElementById("announcer").style.pointerEvents = "none";
+
+            updateHUDVisuals();
+            triggerAnnouncer("MATCH START!<br>CHARGE YOUR POSE NOW", 2000);
+
+            clockInterval = setInterval(() => {
+                if (!gameActive) return;
+                
+                turnTimer--;
+                document.getElementById("timer").innerText = turnTimer < 10 ? "0" + turnTimer : turnTimer;
+                
+                if (turnTimer <= 0) {
+                    executeSimultaneousClash();
+                    turnTimer = 20; 
+                }
+            }, 1000);
+        }
+
+        function updateHUDVisuals() {
+            document.getElementById("p1-health").style.width = p1Health + "%";
+            document.getElementById("cpu-health").style.width = cpuHealth + "%";
+            
+            document.getElementById("p1-ammo").innerText = "BULLETS: " + "🔴 ".repeat(p1Bullets);
+            document.getElementById("cpu-ammo").innerText = "BULLETS: " + "🔴 ".repeat(cpuBullets);
+        }
+
+        function triggerAnnouncer(text, duration) {
+            const announceEl = document.getElementById("announcer");
+            announceEl.innerHTML = text;
+            announceEl.style.display = "block";
+            
+            if (gameActive) {
+                setTimeout(() => { 
+                    if (gameActive && turnTimer > 1) announceEl.style.display = "none"; 
+                }, duration);
+            }
+        }
+
+        function executeSimultaneousClash() {
+            let availableBossMoves = ["punch", "block", "heal"];
+            if (cpuBullets > 0) {
+                availableBossMoves.push("shoot"); 
+                availableBossMoves.push("shoot"); 
+            }
+            let cpuAction = availableBossMoves[Math.floor(Math.random() * availableBossMoves.length)];
+            let p1Action = currentPlayerAction;
+
+            let p1ResultLog = "";
+            let cpuResultLog = "";
+
+            // Resolve Player Action
+            if (p1Action === "punch") {
+                if (cpuAction === "block") {
+                    cpuHealth -= 2; 
+                    p1ResultLog = "Your PUNCH was blocked (2 DMG)";
+                } else {
+                    cpuHealth -= 15;
+                    p1ResultLog = "Your PUNCH hit cleanly! (15 DMG)";
+                }
+            } else if (p1Action === "shoot") {
+                p1Bullets--;
+                if (cpuAction === "block") {
+                    cpuHealth -= 15; 
+                    p1ResultLog = "Boss BLOCKED your bullet! (15 DMG)";
+                } else {
+                    cpuHealth -= 50; 
+                    p1ResultLog = "💥 BOOM! Your SHOOT blasted Boss! (50 DMG)";
+                }
+            } else if (p1Action === "heal") {
+                p1Health = Math.min(100, p1Health + 10); // Nerfed from +25 to +10
+                p1ResultLog = "You utilized HEAL (+10 HP)";
+            } else if (p1Action === "block") {
+                p1ResultLog = "You secured defensive GUARD posture";
+            } else {
+                p1ResultLog = "You stayed IDLE";
+            }
+
+            // Resolve Boss Action
+            if (cpuAction === "punch") {
+                if (p1Action === "block") {
+                    p1Health -= 2;
+                    cpuResultLog = "You BLOCKED the Boss's punch (2 DMG)";
+                } else {
+                    p1Health -= 15;
+                    cpuResultLog = "Boss connected a heavy PUNCH (15 DMG)";
+                }
+            } else if (cpuAction === "shoot") {
+                cpuBullets--;
+                if (p1Action === "block") {
+                    p1Health -= 15;
+                    cpuResultLog = "You BLOCKED, but bullet pierced (15 DMG)";
+                } else {
+                    p1Health -= 50;
+                    cpuResultLog = "💀 CRITICAL BLAST! Boss SHOT you! (50 DMG)";
+                }
+            } else if (cpuAction === "heal") {
+                cpuHealth = Math.min(100, cpuHealth + 10); // Nerfed from +25 to +10
+                cpuResultLog = "Boss utilized HEAL (+10 HP)";
+            } else if (cpuAction === "block") {
+                cpuResultLog = "Boss configured defensive FORCE SHIELD";
+            }
+
+            if (p1Health < 0) p1Health = 0;
+            if (cpuHealth < 0) cpuHealth = 0;
+
+            updateHUDVisuals();
+
+            document.getElementById("screen").classList.add("hurt");
+            setTimeout(() => document.getElementById("screen").classList.remove("hurt"), 300);
+
+            let roundSummary = `
+                <strong>TIME UP! CLASH RESOLUTION:</strong><br><br>
+                <span style="color:#00ffcc;">YOU used ${p1Action.toUpperCase()}<br>${p1ResultLog}</span><br><br>
+                <span style="color:#ff0055;">BOSS used ${cpuAction.toUpperCase()}<br>${cpuResultLog}</span>
+            `;
+            
+            triggerAnnouncer(roundSummary, 4500);
+
+            setTimeout(() => {
+                checkEndGameScenarios();
+            }, 3000);
+        }
+
+        function checkEndGameScenarios() {
+            if (cpuHealth <= 0 && p1Health <= 0) {
+                endGame("MUTUAL DESTRUCTION!<br>DRAW MATCH");
+            } else if (cpuHealth <= 0) {
+                endGame("VICTORY!<br>YOU OUT-STRATEGIZED THE BOSS");
+            } else if (p1Health <= 0) {
+                endGame("GAME OVER<br>BOSS DESTROYED YOU");
+            }
+        }
+
+        function endGame(bannerMessage) {
+            gameActive = false;
+            clearInterval(clockInterval);
+            
+            const announceEl = document.getElementById("announcer");
+            announceEl.style.pointerEvents = "auto"; 
+            
+            let replayButtonHTML = `<br><br><button class="btn-replay" onclick="replayMatch()">NEXT ROUND</button>`;
+            triggerAnnouncer(bannerMessage + replayButtonHTML, 0);
+        }
+
+        function replayMatch() {
+            document.getElementById("announcer").style.pointerEvents = "none";
+            document.getElementById("announcer").style.display = "none";
+            startCombatEngine();
+        }
+    </script>
+</body>
+</html>
